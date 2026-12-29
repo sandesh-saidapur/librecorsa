@@ -1,0 +1,2 @@
+#!/bin/sh
+exec uv run -q --with shapely --with scipy --with numpy --with pillow --with fonttools --with brotli python "$@"

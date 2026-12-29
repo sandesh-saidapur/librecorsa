@@ -1,0 +1,7 @@
+export/v2/*
+!export/v2/kerbs.json
+export/track_v2.json
+sources/elev_layer2.json
+lines/dump*/
+lines/seed_*
+__pycache__/

@@ -1,0 +1,84 @@
+{
+  "name": "Mount Panorama",
+  "layout": "Full Circuit",
+  "country": "Australia",
+  "city": "Bathurst",
+  "baseAltitudeM": 700.0,
+  "pitboxes": 40,
+  "description": "6.2 km of public road up and over Mount Panorama: Mountain Straight climbs 174 m, the walls close in across the top through Skyline and the Dipper, and Conrod Straight runs flat out back down. Built from NSW Government survey data.",
+  "credit": {
+    "title": "Mount Panorama Circuit",
+    "author": "Sandesh Saidapur",
+    "url": null,
+    "short": null,
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "note": "Built from scratch by Sandesh Saidapur for LibreCorsa from open survey data. Road centrelines and 2 m contours: \u00a9 State of New South Wales (Spatial Services, a business unit of the Department of Customer Service NSW), CC BY 4.0 and CC BY 3.0 AU; road edges and tree spots measured on NSW aerial imagery. Distant land: Terrain Tiles (Mapzen, on AWS Open Data). Corner names: \u00a9 OpenStreetMap contributors, ODbL. Textures drawn by the build scripts."
+  },
+  "minWidthM": 7.4,
+  "crestMinRadiusM": 80,
+  "profileSmoothSamples": 1.0,
+  "colliderRowsPerSample": 2,
+  "turns_override": [
+    [
+      238,
+      "Hell Corner"
+    ],
+    [
+      1353,
+      "Griffins Bend"
+    ],
+    [
+      1838,
+      "The Cutting"
+    ],
+    [
+      2198,
+      "Reid Park"
+    ],
+    [
+      2540,
+      "Sulman Park"
+    ],
+    [
+      2873,
+      "McPhillamy Park"
+    ],
+    [
+      3180,
+      "Brock's Skyline"
+    ],
+    [
+      3220,
+      "The Esses"
+    ],
+    [
+      3310,
+      "The Esses"
+    ],
+    [
+      3377,
+      "The Dipper"
+    ],
+    [
+      3748,
+      "Forrest's Elbow"
+    ],
+    [
+      5096,
+      "The Chase"
+    ],
+    [
+      5363,
+      "The Chase"
+    ],
+    [
+      5439,
+      "The Chase"
+    ],
+    [
+      5924,
+      "Murray's Corner"
+    ]
+  ]
+}

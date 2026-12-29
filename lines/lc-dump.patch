@@ -1,0 +1,20 @@
+diff --git a/scripts/ai/optimize-lines.ts b/scripts/ai/optimize-lines.ts
+index ccf6a6408..7b8f88ea3 100644
+--- a/scripts/ai/optimize-lines.ts
++++ b/scripts/ai/optimize-lines.ts
+@@ -442,6 +442,7 @@ async function main() {
+     const clean = candidatePasses(laps, oldLaps, excused);
+     const wp = walls ? `, ${wallPenalty(t, cand.n, walls).toFixed(3)} m³ into the barrier margin` : '';
+     console.log(`${cand.name}: ${laps.map(fmt).join(' · ')}${wp}${clean ? '' : ' · NOT CLEAN'}`);
++    if (process.env.LC_DUMP) writeFileSync(`${process.env.LC_DUMP}/cand${k}.json`, JSON.stringify({ name: cand.name, ds: t.ds, n: [...cand.n], cur: [...current], laps: laps.map((l) => ({ n: [...l.n], v: [...l.v], touches: l.wallTouches })) })); // LC_DUMP_TMP
+     if (clean) quick.push({ name: cand.name, n: cand.n, laps });
+   });
+   /**
+@@ -475,6 +476,7 @@ async function main() {
+     }
+     const robust = await robustOf.get(cand)!;
+     const holds = holdsAtRobust(robust);
++    if (process.env.LC_DUMP) writeFileSync(`${process.env.LC_DUMP}/robust.json`, JSON.stringify({ name: cand.name, ds: t.ds, n: [...cand.n], laps: robust.map((l) => ({ n: [...l.n], v: [...l.v], touches: l.wallTouches })) })); // LC_DUMP_TMP
+     console.log(`${cand.name} at grip ${robustGrip}: ${robust.map(fmt).join(' · ')}${holds ? '' : ' · NOT CLEAN'}`);
+     if (holds) {
+       best = cand;
