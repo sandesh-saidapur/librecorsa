@@ -59,7 +59,7 @@ def asphalt():
     ov = np.asarray(ov.filter(ImageFilter.GaussianBlur(1.1))).astype(float)[..., None] / 255; a = np.asarray(im).astype(float) * (1 - ov * .55)
     for _ in range(3):
         x, y, w, h = r.integers(60, W - 320), r.integers(100, L - 700), r.integers(130, 280), r.integers(160, 560); a[y:y + h, x:x + w] *= r.uniform(.9, 1.06)
-    save(a, 'asphalt_road.jpg', 88); b = retone(cc('asphalt_pit_lane', 1024), (98, 93, 87), .7) * (1 + .04 * noise(1024, 1024, 90, 6)[..., None]); save(b, 'asphalt_side.jpg', 88)
+    save(a, 'asphalt_road.jpg', 88); b = cc('asphalt_pit_lane', 1024); b = retone(b / gaussian_filter(b, (48, 48, 0), mode='wrap'), (98, 93, 87), .8)          # evened out: a dark patch would repeat every 5 m; save(b, 'asphalt_side.jpg', 88)
 
 
 def kerbs():
@@ -72,63 +72,6 @@ def kerbs():
     save(a, 'kerb.jpg', 92)
 
 
-BRANDS = {  # key: (background, text colour, words, second colour, face)
-    'A': ((196, 28, 30), (255, 255, 255), 'REDGUM TYRES', (120, 10, 14), HEAD), 'B': ((226, 104, 24), (255, 255, 255), 'OCHRE OILS', (40, 32, 30), WIDE), 'C': ((190, 24, 34), (255, 226, 60), 'WATTLEBIRD', (255, 226, 60), ITAL),
-    'D': ((24, 34, 84), (255, 255, 255), 'SOUTHERN ARC', (90, 160, 230), WIDE), 'E': ((24, 84, 170), (255, 255, 255), 'KOOKABURRA KARTS', (240, 124, 30), ITAL), 'F': ((200, 30, 36), (255, 255, 255), 'BILLYCART CO.', (250, 200, 60), HEAD),
-    'G': ((22, 30, 72), (255, 255, 255), 'MOUNTAIN RADIO', (230, 50, 50), WIDE), 'H': ((26, 26, 28), (240, 240, 240), 'BLACKWOOD BRAKES', (200, 160, 50), HEAD), 'I': ((24, 62, 150), (255, 255, 255), 'TRIPLE COCKATOO', (206, 34, 40), ITAL),
-    'J': ((92, 46, 140), (255, 255, 255), "SADA'S BAKERY", (250, 206, 84), HEAD), 'K': ((30, 32, 40), (240, 240, 235), 'NIGHTJAR LAMPS', (120, 220, 200), WIDE), 'L': ((234, 234, 230), (200, 36, 36), 'SUNNY PADDOCK FRUIT', (248, 196, 40), HEAD),
-    'M': ((24, 24, 26), (255, 255, 255), 'MAGPIE MOTORS', (150, 150, 155), WIDE), 'N': ((236, 236, 232), (190, 30, 34), 'LIBRECORSA', (30, 30, 34), ITAL), 'O': ((28, 58, 156), (250, 214, 40), 'LIBRECORSA', (250, 214, 40), ITAL),
-    'P': ((28, 30, 38), (255, 210, 70), 'ECHIDNA TOOLS', (255, 210, 70), HEAD), 'Q': ((20, 36, 92), (255, 255, 255), 'SOUTHERLY FREIGHT', (110, 190, 240), ITAL), 'R': ((108, 178, 220), (255, 255, 255), 'PLATYPUS POOLS', (20, 70, 130), HEAD),
-    'S': ((22, 22, 24), (236, 236, 236), 'BLACKWOOD BRAKES', (206, 40, 40), HEAD), 'T': ((192, 26, 32), (255, 255, 255), 'REDGUM TYRES', (255, 255, 255), HEAD), 'U': ((24, 24, 26), (120, 230, 120), 'GECKO GRIP', (120, 230, 120), WIDE),
-    'V': ((24, 34, 90), (250, 212, 40), 'WESTERN PLAINS CO-OP', (250, 212, 40), HEAD), 'W': ((196, 30, 34), (20, 20, 20), 'BILLYCART CO.', (20, 20, 20), HEAD), 'X': ((18, 106, 62), (255, 255, 255), 'GREENHOOD GARDENS', (180, 224, 90), WIDE),
-    'Y': ((188, 26, 34), (255, 255, 255), 'THE BIG LAMINGTON', (110, 60, 40), HEAD)}
-PLAIN = {'tan': (170, 160, 142), 'grey': (146, 143, 137), 'whiteplain': (214, 212, 204), 'tyreblue': (32, 66, 150), 'pitwall': (226, 226, 222), 'black': (30, 30, 32)}
-ROWS = [*BRANDS, *PLAIN]                 # 31 rows of 128 px: 16 m x 1 m of wall each
-
-
-def sign(d, box, key, reps=1, pad=.2):
-    bg, fg, words, two, face = BRANDS[key]; x0, y0, x1, y1 = box; w = (x1 - x0) / reps; h = y1 - y0
-    for r in range(reps):
-        a = x0 + w * r; size = int(h * (1 - 2 * pad)); f = font(face, size); tw = d.textlength(words, font=f); room = w - h * 1.5
-        if tw > room: size = int(size * room / tw); f = font(face, size); tw = d.textlength(words, font=f)
-        cx = a + (w - tw - h * .8) / 2; cy = (y0 + y1) / 2; q = h * .27; kind = sum(map(ord, words)) % 4          # a small mark, then the name
-        if kind == 0: d.ellipse([cx, cy - q, cx + 2 * q, cy + q], fill=two); d.ellipse([cx + q * .55, cy - q * .45, cx + q * 1.45, cy + q * .45], fill=bg)
-        elif kind == 1: d.polygon([(cx, cy + q), (cx + q, cy - q), (cx + 2 * q, cy + q)], fill=two)
-        elif kind == 2: [d.polygon([(cx + k * q * .7, cy + q), (cx + k * q * .7 + q * .7, cy - q), (cx + k * q * .7 + q * 1.1, cy - q), (cx + k * q * .7 + q * .4, cy + q)], fill=two) for k in range(3)]
-        else: d.rectangle([cx, cy - q, cx + 2 * q, cy + q], fill=two); d.polygon([(cx + q * .4, cy + q * .5), (cx + q, cy - q * .6), (cx + q * 1.6, cy + q * .5)], fill=bg)
-        d.text((cx + h * .8, cy), words, font=f, fill=fg, anchor='lm')
-
-
-def walls():
-    W, RH = 2048, 128; n = len(ROWS); im = Image.new('RGB', (W, 4096), (140, 138, 132)); d = ImageDraw.Draw(im)
-    for k, key in enumerate(ROWS):
-        y = k * RH; bg = BRANDS[key][0] if key in BRANDS else PLAIN[key]; d.rectangle([0, y, W, y + RH - 1], fill=bg)
-        if key in BRANDS:
-            two = BRANDS[key][3]
-            if key in 'EIORV': [d.rectangle([p * 512 + 380, y, p * 512 + 511, y + RH - 1], fill=two if (p % 2 == 0) else BRANDS[key][1]) for p in range(4)]
-            for p in range(2 if key not in 'EIORV' else 4): w = W // (2 if key not in 'EIORV' else 4); sign(d, (p * w + 8, y + 6, p * w + (w - 8 if key not in 'EIORV' else 376), y + RH - 10), key)
-    a = np.asarray(im).astype(float); con = np.tile(cc('concrete_wall_001', 1024).mean(-1), (4, 2)); con = con / con.mean(); a *= (.55 + .45 * con)[..., None]
-    v = (np.arange(4096) % RH / RH)[:, None]; dirt = np.exp(-((1 - v) / .16) ** 2) * (.34 + .14 * noise(4096, W, (3, 40), 31)) + np.exp(-(v / .05) ** 2) * .12; dirt = np.clip(dirt + np.clip(noise(4096, W, (16, 2.2), 32) - 1.9, 0, 1) * .22, 0, .7)[..., None]
-    a = a * (1 - dirt) + np.array([72, 64, 54]) * dirt; scuff = np.clip(noise(4096, W, (1.0, 26), 33) - 2.4, 0, 1) * np.exp(-((v - .6) / .25) ** 2); a = a * (1 - scuff[..., None] * .7) + 30 * scuff[..., None] * .7
-    for j in range(4): a[:, max(j * 512 - 2, 0):j * 512 + 2] *= .55            # joints between the 4 m blocks
-    save(a, 'walls.jpg', 90); json.dump({k: i for i, k in enumerate(ROWS)}, open(f'{OUT}/walls.json', 'w'))
-
-
-def boards():
-    """Billboards, bridge banners and corner names: one atlas, cells of 1024 x 256"""
-    cells = [('brand', k) for k in BRANDS] + [('word', w) for w in ('MOUNT PANORAMA', 'THE ESSES', 'SULMAN PARK', 'McPHILLAMY PARK', 'GRIFFINS BEND', 'THE CUTTING', 'THE DIPPER', "FORREST'S ELBOW", 'SKYLINE', 'BATHURST', 'RACE CONTROL', 'MOUNTAIN')]
-    im = Image.new('RGB', (2048, 5120), (30, 30, 32)); d = ImageDraw.Draw(im); idx = {}
-    for i, (t, k) in enumerate(cells):
-        x, y = (i % 2) * 1024, (i // 2) * 256; idx[k] = [x / 2048, y / 5120, (x + 1024) / 2048, (y + 256) / 5120]
-        if t == 'brand': d.rectangle([x, y, x + 1023, y + 255], fill=BRANDS[k][0]); d.rectangle([x, y + 236, x + 1023, y + 255], fill=BRANDS[k][3]); sign(d, (x + 10, y + 20, x + 1014, y + 230), k, pad=.26)
-        else: d.rectangle([x, y, x + 1023, y + 255], fill=(238, 238, 234)); f = font(HEAD, 150); w = d.textlength(k, font=f); f = font(HEAD, int(min(150, 150 * 960 / w))); d.text((x + 512, y + 128), k, font=f, fill=(24, 26, 34), anchor='mm')
-    for n_, (lab, bg, fg) in enumerate([('150', (235, 235, 230), (20, 20, 20)), ('100', (235, 235, 230), (20, 20, 20)), ('50', (235, 235, 230), (20, 20, 20)), ('200', (235, 235, 230), (20, 20, 20)), ('40', (255, 255, 255), (20, 20, 20)), ('P', (30, 80, 170), (255, 255, 255))]):
-        x, y = n_ * 256, 5120 - 256; idx[f'#{lab}'] = [x / 2048, y / 5120, (x + 256) / 2048, 1.0]; d.rectangle([x, y, x + 255, y + 255], fill=bg)
-        if lab == '40': d.ellipse([10, 0, 0, 0] if False else [x + 14, y + 14, x + 242, y + 242], outline=(200, 20, 30), width=26)
-        d.text((x + 128, y + 128), lab, font=font(HEAD, 130 if len(lab) > 2 else 150), fill=fg, anchor='mm')
-    a = np.asarray(im).astype(float); a *= 1 + .02 * noise(5120, 2048, (30, 30), 41)[..., None]; save(a, 'boards.jpg', 90); json.dump(idx, open(f'{OUT}/boards.json', 'w'))
-
-
 def ground():
     """Grass: one big soft picture of the whole site (what grows where) with a scanned close-up tiled over it by the game"""
     det = cc('sparse_grass', 1024); dry = retone(cc('withered_grass', 1024), (150, 140, 96), 1.0); m = np.clip(.5 + .5 * noise(1024, 1024, 60, 51), .1, .9)[..., None]; det = retone(det, (104, 100, 62), .8) * m + dry * .92 * (1 - m)
@@ -137,7 +80,7 @@ def ground():
     s = retone(cc('gravelly_sand', 1024), (178, 146, 106), .8); save(s, 'sand.jpg', 90); save(retone(cc('red_brick', 512), (150, 92, 74), .9), 'brick.jpg'); save(retone(cc('clay_roof_tiles', 512), (146, 78, 54), .9), 'tiles.jpg')
     # a cutting's face: layered brown rock, ochre earth between, dry grass holding on in tufts
     n = 1024; lay = noise(n, n, (5, 90), 81) + .7 * noise(n, n, (14, 160), 82); chip = noise(n, n, (3, 6), 83); blot = noise(n, n, (60, 80), 84); tuft = np.clip(noise(n, n, (10, 14), 85) + .8 * noise(n, n, (40, 60), 86) - .9, 0, 1); f = np.clip(.5 + .28 * lay + .14 * chip, 0, 1)[..., None]; e = np.clip(blot - .2, 0, 1)[..., None]
-    c = np.array([52, 43, 35]) * (1 - f) + np.array([112, 92, 71]) * f; c = c * (1 - .75 * e) + np.array([133, 97, 62]) * (.7 + .45 * f) * .75 * e; tu = (tuft * (.75 + .25 * noise(n, n, (7, 1.5), 87)))[..., None].clip(0, 1); c = c * (1 - tu) + np.array([124, 116, 76]) * (.8 + .3 * f) * tu; c *= (1 - .45 * np.clip(-lay - 1.1, 0, 1))[..., None]; save(np.clip(c * .78, 0, 255), 'cliff.jpg', 88)
+    c = np.array([52, 43, 35]) * (1 - f) + np.array([112, 92, 71]) * f; c = c * (1 - .75 * e) + np.array([133, 97, 62]) * (.7 + .45 * f) * .75 * e; tu = (tuft * (.75 + .25 * noise(n, n, (7, 1.5), 87)))[..., None].clip(0, 1); c = c * (1 - tu) + np.array([124, 116, 76]) * (.8 + .3 * f) * tu; c *= (1 - .45 * np.clip(-lay - 1.1, 0, 1))[..., None]; save(retone(cc('rock_face_03', 1024), (104, 88, 71), 1.08), 'cliff.jpg', 90)
     t = retone(np.clip(cc('corrugated_iron', 512), 0, 255), (196, 198, 196), 1.0); u = np.arange(512); t *= (1 + .10 * np.sin(u / 512 * 2 * np.pi * 26))[None, :, None]; save(t, 'iron.jpg'); save(retone(cc('concrete_wall_001', 512), (188, 184, 174), 1.0), 'render.jpg'); save(retone(cc('sandy_gravel', 512), (150, 126, 96), 1.2), 'dirt.jpg')
     b = retone(cc('bark_bluegum', 512), (168, 156, 140), .8); save(b, 'bark.jpg', 88)
 
@@ -154,13 +97,14 @@ def metal():
     d.rectangle([0, 0, 511, 511], fill=(214, 214, 210)); d.rectangle([28, 96, 483, 511], fill=(58, 62, 66)); [d.line([(28, q), (483, q)], fill=(80, 84, 88), width=3) for q in range(130, 511, 44)]; d.rectangle([0, 0, 511, 70], fill=(196, 30, 34))
     d.rectangle([512, 60, 1023, 430], fill=(46, 62, 74)); [d.rectangle([q - 5, 50, q + 5, 440], fill=(228, 228, 224)) for q in (516, 640, 768, 896, 1020)]; d.polygon([(560, 430), (700, 60), (790, 60), (650, 430)], fill=(70, 92, 108)); d.rectangle([512, 440, 1023, 511], fill=(236, 236, 232))
     d.rectangle([1024, 0, 1535, 511], fill=(232, 230, 224)); d.rectangle([1060, 110, 1260, 470], fill=(44, 58, 70)); d.rectangle([1300, 150, 1490, 400], fill=(52, 66, 78)); d.rectangle([1040, 400, 1280, 470], fill=(180, 184, 186)); d.line([(1160, 110), (1160, 470)], fill=(220, 220, 216), width=6)
-    save(np.asarray(im).astype(float) * (1 + .015 * noise(512, 1536, 20, 63)[..., None]), 'facade.jpg', 92)
+    save(np.asarray(im).astype(float) * (1 + .015 * noise(512, 1536, 20, 63)[..., None]), 'facade.jpg', 92); q = np.asarray(im).astype(float); glass = (q.max(-1) < 125) & (q[..., 2] > q[..., 0] + 10); on = np.repeat(np.repeat(np.random.default_rng(9).random((4, 12)) < .62, 128, 0), 128, 1); save(np.where((glass & on)[..., None], np.array([255, 214, 150]) * (.75 + .1 * noise(512, 1536, 30, 64))[..., None], 0), 'facade_lit.jpg', 88)
+    cells = [Image.open(f'{ROOT}/art/cut/garage{i}.png').convert('RGB').resize((1024, 512), Image.LANCZOS) for i in range(3)]; door = np.tile((np.arange(512) % 34 / 34)[:, None], (1, 1024)); door = Image.fromarray((np.array([150, 153, 156]) * (.78 + .22 * np.sin(door * np.pi))[..., None]).clip(0, 255).astype(np.uint8)); gar = Image.new('RGB', (1024, 2048)); [gar.paste(c, (0, i * 512)) for i, c in enumerate([*cells, door])]; save(gar, 'garages.jpg', 88)
     # house wall bay (3 m): window in weatherboard / brick / render, one row each
     im = Image.new('RGB', (768, 256)); d = ImageDraw.Draw(im)
     for k, c in enumerate(((206, 200, 186), (156, 98, 78), (226, 220, 206))):
         d.rectangle([k * 256, 0, k * 256 + 255, 255], fill=c); [d.line([(k * 256, q), (k * 256 + 255, q)], fill=tuple(int(v * .88) for v in c), width=2) for q in range(0, 256, 12 if k < 2 else 300)]
         d.rectangle([k * 256 + 70, 60, k * 256 + 186, 160], fill=(240, 240, 236)); d.rectangle([k * 256 + 78, 68, k * 256 + 178, 152], fill=(48, 62, 74)); d.line([(k * 256 + 128, 68), (k * 256 + 128, 152)], fill=(240, 240, 236), width=5); d.polygon([(k * 256 + 84, 150), (k * 256 + 110, 70), (k * 256 + 122, 70), (k * 256 + 98, 150)], fill=(84, 104, 118))
-    save(im, 'house.png')
+    save(im, 'house.png'); q = np.asarray(im).astype(float); w = (np.abs(q - np.array([48, 62, 74])).sum(-1) < 90); save(np.where(w[..., None], np.array([255, 206, 132]), 0), 'house_lit.jpg', 88)
     # seats with people: rows of red seats, some filled
     r = np.random.default_rng(5); im = Image.new('RGB', (512, 512), (120, 122, 124)); d = ImageDraw.Draw(im)
     for y in range(0, 512, 64):
@@ -172,6 +116,6 @@ if __name__ == '__main__':
     import sys
     from concurrent.futures import ProcessPoolExecutor
     for q in (HEAD, WIDE, ITAL): font(q, 20)
-    jobs = [q for q in (walls, asphalt, boards, ground, metal, kerbs) if len(sys.argv) < 2 or q.__name__ in sys.argv[1:]]
+    jobs = [q for q in (asphalt, ground, metal, kerbs) if len(sys.argv) < 2 or q.__name__ in sys.argv[1:]]
     with ProcessPoolExecutor(4) as ex: [f.result() for f in [ex.submit(q) for q in jobs]]
     print(sorted(os.listdir(OUT)))

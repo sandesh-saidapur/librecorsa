@@ -8,7 +8,7 @@ import ground as G
 from ground import P, R, T, Z, HW, N, TR, lap, s2, TREE
 from glb import Glb
 t0 = time.time(); TEX = f'{ROOT}/export/v2/tex'
-W_ROW = json.load(open(f'{TEX}/walls.json')); NR = 32
+W_ROW = json.load(open(f'{TEX}/walls.json')); NR = 16
 up = lambda V, h: np.c_[V[:, :2], V[:, 2] + h]
 
 
@@ -19,25 +19,30 @@ def load():
 def materials(g):
     mean = json.load(open(f'{TEX}/grass.json'))['mean']
     g.material('AsphaltRoad', 'asphalt_road.jpg', rough=.93); g.material('AsphaltSide', 'asphalt_side.jpg', rough=.94); g.material('AsphaltPit', 'asphalt_side.jpg', (.86, .86, .87), .93); g.material('ConcreteApron', 'render.jpg', (.80, .79, .76), .9)
-    g.material('KerbPaint', 'kerb.jpg', rough=.72); g.material('GravelSand', 'sand.jpg', rough=.98); g.material('GrassSite', 'grass_site.jpg', rough=1.0, detail='grass_detail.jpg', extras={'groundDetail': {'tileM': 3.2, 'mean': mean}})
-    g.material('TerrainFarGrass', 'grass_far.jpg', rough=1.0); g.material('GroundRock', 'cliff.jpg', rough=1.0); g.material('PaintWhite', color=(.80, .80, .77), rough=.6, extras={'depthOffset': -2}); g.material('PaintYellow', color=(.80, .58, .07), rough=.6, extras={'depthOffset': -2}); g.material('PaintRed', color=(.50, .05, .04), rough=.65, extras={'depthOffset': -2})
-    g.material('BarrierPanels', 'walls.jpg', rough=.82); g.material('BarrierCap', 'render.jpg', (.74, .73, .70), .92); g.material('ArmcoSteel', 'armco.jpg', (.80, .82, .84), .5, .6); g.material('SteelPost', color=(.42, .44, .46), rough=.55, metal=.6)
-    g.material('FenceMesh', 'fence.png', rough=.6, metal=.4, alpha=.35, double=True); g.material('TyreStack', 'tyres.jpg', rough=.95); g.material('BeltWhite', color=(.78, .78, .75), rough=.7); g.material('BeltBlue', color=(.05, .14, .42), rough=.7)
-    g.material('Boards', 'boards.jpg', rough=.7); g.material('Facade', 'facade.jpg', rough=.55); g.material('PlainWhite', 'render.jpg', (1, 1, 1), .8); g.material('PlainDark', color=(.045, .047, .052), rough=.7); g.material('PlainRed', color=(.50, .03, .03), rough=.6); g.material('PlainGreen', color=(.42, .50, .42), rough=.8)
-    g.material('Glass', color=(.05, .08, .10), rough=.12, metal=.3); g.material('HouseWalls', 'house.png', rough=.85); g.material('RoofTiles', 'tiles.jpg', rough=.85); g.material('RoofIron', 'iron.jpg', rough=.55, metal=.25); g.material('RoofIronDark', 'iron.jpg', (.34, .37, .40), .55, .25); g.material('RoofIronGreen', 'iron.jpg', (.42, .54, .46), .6, .2)
-    g.material('SeatStand', 'seats.png', rough=.8); g.material('TimberPole', 'bark.jpg', (.62, .54, .46), .95); g.material('LampGlow', color=(.9, .9, .85), rough=.4); g.material('Marshal_Hut', 'iron.jpg', (.60, .70, .62), .7); g.material('MarshalOrange', color=(.85, .27, .03), rough=.7); g.material('LettersWhite', color=(.86, .86, .82), rough=.95, extras={'depthOffset': -2})
+    g.material('KerbPaint', 'kerb.jpg', rough=.62, nor='kerb_nor.jpg'); g.material('Paint_rubber', 'rubber.png', rough=.78, blend=.98, extras={'depthOffset': -1}); g.material('GravelSand', 'sand.jpg', rough=.98, nor='sand_nor.jpg'); g.material('GrassSite', 'grass_site.jpg', rough=1.0, detail='grass_detail.jpg', extras={'groundDetail': {'tileM': 3.2, 'mean': mean}})
+    g.material('TerrainFarGrass', 'grass_far.jpg', rough=1.0); g.material('GroundRock', 'cliff.jpg', rough=1.0, nor='cliff_nor.jpg'); g.material('PaintWhite', color=(.80, .80, .77), rough=.6, extras={'depthOffset': -2}); g.material('PaintYellow', color=(.80, .58, .07), rough=.6, extras={'depthOffset': -2}); g.material('PaintRed', color=(.50, .05, .04), rough=.65, extras={'depthOffset': -2})
+    g.material('BarrierPanelsA', 'walls_a.jpg', rough=.66, nor='walls_nor.jpg'); g.material('BarrierPanelsB', 'walls_b.jpg', rough=.66, nor='walls_nor.jpg'); g.material('BarrierCap', 'render.jpg', (.74, .73, .70), .92, nor='render_nor.jpg'); g.material('ArmcoSteel', 'armco.jpg', (.80, .82, .84), .5, .6); g.material('FrameAlu', color=(.62, .64, .66), rough=.42, metal=.6); g.material('SteelPost', color=(.42, .44, .46), rough=.55, metal=.6)
+    g.material('FenceMesh', 'fence.png', rough=.6, metal=.4, alpha=.35, double=True); g.material('TyreStack', 'tyres.jpg', rough=.9, nor='tyres_nor.jpg'); g.material('BeltWhite', color=(.78, .78, .75), rough=.7); g.material('BeltBlue', color=(.05, .14, .42), rough=.7)
+    g.material('Boards', 'boards.jpg', rough=.55, nor='vinyl_nor.jpg'); g.material('Hoardings', 'hoardings.jpg', rough=.5, nor='vinyl_nor.jpg', glow=('hoardings.jpg', .02, .55)); g.material('Screens', 'hoardings.jpg', rough=.35, glow=('hoardings.jpg', .55, 1.5)); g.material('Garages', 'garages.jpg', (.62, .62, .62), .6, glow=('garages.jpg', .22, 1.0)); g.material('Facade', 'facade.jpg', rough=.45, glow=('facade_lit.jpg', 0, .9)); g.material('PlainWhite', 'render.jpg', (1, 1, 1), .8, nor='render_nor.jpg'); g.material('PlainDark', color=(.045, .047, .052), rough=.7); g.material('PlainRed', color=(.50, .03, .03), rough=.6); g.material('PlainGreen', color=(.42, .50, .42), rough=.8)
+    g.material('Glass', color=(.05, .08, .10), rough=.12, metal=.3); g.material('HouseWalls', 'house.png', rough=.85); g.material('HouseWallsLit', 'house.png', rough=.85, glow=('house_lit.jpg', 0, 1.3)); g.material('RoofTiles', 'tiles.jpg', rough=.85, nor='tiles_nor.jpg'); g.material('RoofIron', 'iron.jpg', rough=.55, metal=.25, nor='iron_nor.jpg'); g.material('RoofIronDark', 'iron.jpg', (.34, .37, .40), .55, .25); g.material('RoofIronGreen', 'iron.jpg', (.42, .54, .46), .6, .2)
+    g.material('SeatStand', 'seats.png', rough=.8); g.material('TimberPole', 'bark.jpg', (.62, .54, .46), .95); g.material('LampGlow', color=(.9, .9, .85), rough=.4, glow=(None, .1, 6, (1, .95, .86))); g.material('Marshal_Hut', 'iron.jpg', (.60, .70, .62), .7); g.material('MarshalOrange', color=(.85, .27, .03), rough=.7); g.material('LettersWhite', color=(.86, .86, .82), rough=.95, extras={'depthOffset': -2})
 
 
 def ground(g, d, H, ks):
     V, Nn, tri, who = d['V'], d['N'], d['tri'], d['who']; x0, y0, x1, y1 = G.BOUNDS; xy = V[:, :2]; site = np.c_[(xy[:, 0] - x0) / (x1 - x0), (y1 - xy[:, 1]) / (y1 - y0)]
     cen = V[tri].mean(1); s, o, dd, *_ = lap(cen[:, :2]); up_ = Nn[tri].mean(1)[:, 2]; s1 = TR['s1'][s.astype(int) % N]
-    rock = np.zeros(len(tri), bool)
+    zone = np.zeros(len(tri), bool)
     for sg, a, b, h, kind in S.BANKS:
-        if kind == 'rock': rock |= (who == 'grass') & (np.sign(o) == sg) & (s1 > a - 15) & (s1 < b + 15) & (dd < 18) & (up_ < .90)
+        if kind == 'rock': zone |= (who == 'grass') & (np.sign(o) == sg) & (s1 > a - 15) & (s1 < b + 15) & (dd < 24)
     near = dd < 42
     for m, name, mat, uv in ((who == 'pit', 'PitLane', 'AsphaltPit', xy / 5.0), (who == 'apron', 'PitLane.900', 'ConcreteApron', xy / 4.0), (who == 'paved', 'Runoff', 'AsphaltSide', xy / 5.0), (who == 'svc', 'Byroad', 'AsphaltSide', xy / 5.0), (who == 'gravel', 'Gravel', 'GravelSand', xy / 4.0),
-                             ((who == 'grass') & near & ~rock, 'Grass', 'GrassSite', site), ((who == 'grass') & ~near & ~rock, 'Terrain', 'GrassSite', site), (rock, 'Grass.900', 'GroundRock', np.c_[(xy[:, 0] + xy[:, 1]) / 13, V[:, 2] / 9])):
+                             ((who == 'grass') & near & ~zone, 'Grass', 'GrassSite', site), ((who == 'grass') & ~near & ~zone, 'Terrain', 'GrassSite', site)):
         g.add(name, mat, V, tri[m], uv, Nn)
+    # the cut banks: each triangle in small pieces on the same plane, rock where the slope is steep, so the edge between rock
+    # and grass wanders instead of following the triangles
+    t = tri[zone]; K = 4; ij = [(a, b) for a in range(K + 1) for b in range(K + 1 - a)]; at = {q: n for n, q in enumerate(ij)}; bc = np.array([(K - a - b, a, b) for a, b in ij]) / K; mix = lambda A: np.einsum('pk,tkc->tpc', bc, A[t]); Vs, Ns = mix(V), mix(Nn); Ns /= np.linalg.norm(Ns, axis=2, keepdims=True)
+    F1 = np.array([(at[a, b], at[a + 1, b], at[a, b + 1]) for a in range(K) for b in range(K - a)] + [(at[a + 1, b], at[a + 1, b + 1], at[a, b + 1]) for a in range(K) for b in range(K - 1 - a)]); M = len(ij); Vs, Ns = Vs.reshape(-1, 3), Ns.reshape(-1, 3); F2 = (F1[None] + np.arange(len(t))[:, None, None] * M).reshape(-1, 3); c = Vs[F2].mean(1); up2 = Ns[F2].mean(1)[:, 2]; ddv = lap(Vs[:, :2]); wob = .5 * np.sin(c[:, 0] * .55 + 2.1 * np.sin(c[:, 1] * .31)) + .3 * np.sin(c[:, 1] * 1.3 + 1.7 * np.sin(c[:, 0] * .9)) + .2 * np.sin(c[:, 0] * 3.1 + c[:, 1] * 2.3)
+    rock = (up2 < .885 + .035 * wob) & (ddv[2][F2].mean(1) < 19); s2_ = np.c_[(Vs[:, 0] - x0) / (x1 - x0), (y1 - Vs[:, 1]) / (y1 - y0)]; g.add('Grass', 'GrassSite', Vs, F2[~rock], s2_, Ns); g.add('Grass.900', 'GroundRock', Vs, F2[rock], np.c_[ddv[0] / 7.5, Vs[:, 2] / 6 + ddv[2] / 14], Ns); print('banks:', len(t), 'triangles in', len(F2), 'pieces,', int(rock.sum()), 'rock')
     # the road: 1 m rows between the painted lines, its edges the same points the ground uses
     C = 7; u = np.linspace(-1, 1, C); i = np.arange(N + 1) % N; Q = P[i][:, None] + R[i][:, None] * (HW[i][:, None] * u)[..., None]; flat = Q.reshape(-1, 2); z = H(flat); nn = H.normal(flat)
     k = np.arange(N)[:, None] * C + np.arange(C - 1); F = np.concatenate([np.stack([k, k + 1, k + C + 1], -1).reshape(-1, 3), np.stack([k, k + C + 1, k + C], -1).reshape(-1, 3)])
@@ -107,12 +112,12 @@ def tops(H, W): return H(W)
 def ribbon(g, H, W, inward, keys, h=.98, thick=.36, sgn=1, name='Wall'):
     """A concrete barrier along W (points about 1 m apart); inward (n,2) = unit vectors towards the track; keys = panel
     row per segment; sgn turns the lettering so it reads from the track"""
-    z = H(W); zb = np.minimum(z, H(W - inward * thick)) - .25; c = np.r_[0, np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))] / 16 * sgn; A = W; B = W + inward * -.06; Cc = W - inward * thick
-    top = z + h; q = lambda p, zz: np.c_[p, zz]; f0, f1 = q(A, z - .12), q(B, top); b1, b0 = q(Cc, top), q(Cc, zb); row = np.array([W_ROW[k] for k in keys]); v1, v0 = (row + .985) / NR, (row + .012) / NR
+    z = H(W); zb = np.minimum(z, H(W - inward * thick)) - .25; c = np.r_[0, np.cumsum(np.linalg.norm(np.diff(W, axis=0), axis=1))] / 8 * sgn; A = W; B = W + inward * -.06; Cc = W - inward * thick
+    top = z + h; q = lambda p, zz: np.c_[p, zz]; f0, f1 = q(A, z - .12), q(B, top); b1, b0 = q(Cc, top), q(Cc, zb); tab = np.array([W_ROW[k] for k in keys]); row = tab[:, 1]; v1, v0 = (row + .985) / NR, (row + .012) / NR
     Q = np.stack([f0[:-1], f0[1:], f1[1:], f1[:-1]], 1); UV = np.stack([np.c_[c[:-1], v1], np.c_[c[1:], v1], np.c_[c[1:], v0], np.c_[c[:-1], v0]], 1); face = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0])[:, :2]; bad = np.einsum('ij,ij->i', face, inward[:-1]) < 0
-    Q[bad] = Q[bad][:, [1, 0, 3, 2]]; UV[bad] = UV[bad][:, [1, 0, 3, 2]]; g.quads(name, 'BarrierPanels', Q, UV)
+    Q[bad] = Q[bad][:, [1, 0, 3, 2]]; UV[bad] = UV[bad][:, [1, 0, 3, 2]]; [g.quads(name, 'BarrierPanels' + 'AB'[q_], Q[tab[:, 0] == q_], UV[tab[:, 0] == q_]) for q_ in (0, 1) if (tab[:, 0] == q_).any()]
     for a, b in ((f1, b1), (b1, b0)):
-        Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); nz = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); want = np.c_[-inward[:-1], np.full(len(Q), 2.0 if a is f1 else 0)]; bad = np.einsum('ij,ij->i', nz, want) < 0; Q[bad] = Q[bad][:, [1, 0, 3, 2]]; u = np.abs(c) * 4
+        Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); nz = np.cross(Q[:, 1] - Q[:, 0], Q[:, 3] - Q[:, 0]); want = np.c_[-inward[:-1], np.full(len(Q), 2.0 if a is f1 else 0)]; bad = np.einsum('ij,ij->i', nz, want) < 0; Q[bad] = Q[bad][:, [1, 0, 3, 2]]; u = np.abs(c) * 2
         g.quads(name, 'BarrierCap', Q, np.stack([np.c_[u[:-1], 0 * v1], np.c_[u[1:], 0 * v1], np.c_[u[1:], 0 * v1 + .3], np.c_[u[:-1], 0 * v1 + .3]], 1))
 
 
@@ -207,7 +212,7 @@ def far(g):
 
 
 def main():
-    d, k = load(); H = k['H']; g = Glb(TEX); materials(g); ground(g, d, H, k['ks']); boxes, pit = lines(g, H, d); W = barriers(g, H, d); print(f'track {time.time()-t0:.0f}s')
+    d, k = load(); H = k['H']; g = Glb(TEX); materials(g); ground(g, d, H, k['ks']); boxes, pit = lines(g, H, d); import rubber; rubber.build(g, H, boxes, pit); W = barriers(g, H, d); print(f'track {time.time()-t0:.0f}s')
     far(g); import props; props.build(g, H, W, k); print(f'props {time.time()-t0:.0f}s'); helpers(g, H, d)
     o = f'{ROOT}/export/v2/bathurst.glb'; g.write(o); json.dump({'gridBoxes': [[[float(p[0]), float(H(np.array([p[:2]]))[0]), -float(p[1])] for p in b] for b in boxes], 'pitBoxes': [[p[0], float(H(np.array([p]))[0]), -p[1]] for p in pit]}, open(f'{ROOT}/export/v2/boxes.json', 'w')); print(f'done {time.time()-t0:.0f}s')
 

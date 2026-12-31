@@ -15,10 +15,40 @@ z_of = lambda H, p: float(H(np.array([p]))[0])
 def wallquad(a, b, z0, z1): return [[*a, z0], [*b, z0], [*b, z1], [*a, z1]]
 
 
-def panel(g, key, c, right, w, h, z0, mat='Boards', back=True, frame=True):
+def panel(g, key, c, right, w, h, z0, mat=None, back=True, frame=True):
     """A flat board: centre of its foot line, unit vector to the reader's right"""
-    r = np.array([*right, 0.0]) * w / 2; c = np.array([*c, z0]); u = np.array([0, 0, h]); x0, y0, x1, y1 = BD[key]; g.quads('Boards', mat, [[c - r, c + r, c + r + u, c - r + u]], [[(x0, y1), (x1, y1), (x1, y0), (x0, y0)]])
+    r = np.array([*right, 0.0]) * w / 2; c = np.array([*c, z0]); u = np.array([0, 0, h]); mt, x0, y0, x1, y1 = BD[key]; g.quads('Boards', mat or mt, [[c - r, c + r, c + r + u, c - r + u]], [[(x0, y1), (x1, y1), (x1, y0), (x0, y0)]])
     if back: n = np.cross(r, u); n = n / np.linalg.norm(n) * .08; g.quads('BoardBack', 'PlainDark', [[c + r - n, c - r - n, c - r + u - n, c + r + u - n]], np.zeros((1, 4, 2)))
+
+
+def bar3(g, name, mat, a, b, w=.1):
+    """A square bar between two points"""
+    a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L; s = np.cross(d, [0, 0, 1.0]); s = np.array([1.0, 0, 0]) if np.linalg.norm(s) < 1e-3 else s / np.linalg.norm(s); u = np.cross(s, d); c = [a + (s * i + u * j) * w / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; e = [p + d * L for p in c]
+    g.quads(name, mat, [[c[k], c[(k + 1) % 4], e[(k + 1) % 4], e[k]] for k in range(4)], [[(0, 0), (1, 0), (1, 1), (0, 1)]] * 4)
+
+
+def hoarding(g, H, key, c, n, h, base):
+    """A billboard, 2:1: printed vinyl in an aluminium frame on steel uprights with raking struts, a walkway and lamps on
+    the big ones; n = unit vector towards the reader"""
+    w = 2 * h; right = np.array([-n[1], n[0]]); z = z_of(H, c) + base; g3 = lambda o, b, zz: [*(c + right * o + n * b), zz]; panel(g, 'big ' + key, c, right, w, h, z); f = .11 + .012 * h
+    for a, b in ((g3(-w / 2 - f, .0, z - f / 2), g3(w / 2 + f, .0, z - f / 2)), (g3(-w / 2 - f, .0, z + h + f / 2), g3(w / 2 + f, .0, z + h + f / 2)), (g3(-w / 2 - f / 2, .0, z), g3(-w / 2 - f / 2, .0, z + h)), (g3(w / 2 + f / 2, .0, z), g3(w / 2 + f / 2, .0, z + h))): bar3(g, 'Frame', 'FrameAlu', a, b, f)
+    m = max(int(round(w / 3)), 2)
+    for o in np.linspace(-w / 2 + .5, w / 2 - .5, m):
+        q = c + right * o - n * .28; zg = z_of(H, q); bar3(g, 'Posts', 'SteelPost', [*q, zg - .5], [*q, z + h - .1], .17); r = q - n * (1.1 + .32 * h); bar3(g, 'Posts', 'SteelPost', [*r, z_of(H, r) - .4], [*(q - n * .05), z + h * .72], .11)
+    for zz in (.18, .5, .82): bar3(g, 'Posts', 'SteelPost', g3(-w / 2, -.16, z + h * zz), g3(w / 2, -.16, z + h * zz), .08)
+    if h > 3.5:
+        M.box(g, 'Posts', 'SteelPost', g3(0, .62, z - .30), (w, .8, .05), right); [bar3(g, 'Rail', 'SteelPost', g3(-w / 2, 1.0, z - .28 + q), g3(w / 2, 1.0, z - .28 + q), .035) for q in ()]
+        for o in np.linspace(-w / 2 + 1, w / 2 - 1, max(int(w / 2.6), 2)): bar3(g, 'Posts', 'SteelPost', g3(o, .1, z + h + f), g3(o, 1.3, z + h + .42), .05); M.box(g, 'Lamps', 'LampGlow', g3(o, 1.35, z + h + .32), (.42, .2, .09), right)
+
+
+def truss(g, name, mat, a, b, w=.7, h=1.0, bar=.09, step=1.4):
+    """A lattice beam from a to b"""
+    a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d); d /= L; up_ = np.array([0, 0, 1.0]) if abs(d[2]) < .9 else np.array([1.0, 0, 0]); s = np.cross(d, up_); s /= np.linalg.norm(s); u = np.cross(s, d); ch = [s * i * w / 2 + u * j * h / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for q in ch: bar3(g, name, mat, a + q, b + q, bar)
+    n = max(int(round(L / step)), 1)
+    for k in range(n):
+        p0, p1 = a + d * L * k / n, a + d * L * (k + 1) / n
+        for j in range(4): e, f = (ch[j], ch[(j + 1) % 4]) if (k + j) % 2 else (ch[(j + 1) % 4], ch[j]); bar3(g, name, mat, p0 + e, p1 + f, bar * .62)
 
 
 def extrude(g, H, poly, h, mat, bay, vh, u0=0.0, u1=1.0, base=None, name='Building', v0=0.0, v1=1.0, flip=False):
@@ -48,6 +78,14 @@ def gable(g, poly, z, mat, pitch=.42, over=.45, hip=True, name='Roof'):
     g.quads(name, mat, [[A, B, F, E], [C, D, E, F]], [[(0, k), (u, k), (u - e / 3, 0), (e / 3, 0)]] * 2); g.add(name, mat, [D, A, E, B, C, F], [[0, 1, 2], [3, 4, 5]], [[0, k], [W / 3, k], [W / 6, 0]] * 2); g.quads(name, 'PlainDark', [[B, A, D, C]], np.zeros((1, 4, 2)))
 
 
+def garages(g, H, f, back):
+    """36 garages of 8.2 m: open ones showing the room behind, a few with the roller door down, a white frame round each"""
+    c = np.r_[0, np.cumsum(np.linalg.norm(np.diff(f, axis=0), axis=1))]; n = 36; t = np.linspace(0, c[-1], n + 1); e = np.c_[np.interp(t, c, f[:, 0]), np.interp(t, c, f[:, 1])]; r = np.random.default_rng(36)
+    for i in range(n):
+        a, b = e[i], e[i + 1]; d = (b - a) / np.linalg.norm(b - a); za = z_of(H, (a + b) / 2 - back); a1, b1 = a + d * .3, b - d * .3; k = 3 if r.random() < .22 else int(r.integers(0, 3)); y0, y1 = k / 4 + .002, (k + 1) / 4 - .002; g.quads('Building', 'Garages', [wallquad(b1, a1, za, za + 3.35)], [[(0, y1), (1, y1), (1, y0), (0, y0)]])
+        g.quads('Building', 'PlainWhite', [wallquad(b, a, za + 3.35, za + 3.65), wallquad(b, b1, za - .3, za + 3.35), wallquad(a1, a, za - .3, za + 3.35), wallquad(b1, a1, za - .4, za)], [[(0, 1), (1, 1), (1, 0), (0, 0)]] * 4)
+
+
 def pits(g, H):
     """Three storeys on Pit Straight: garages, a glazed floor with a terrace, a white roof over the western half; control
     tower, stair towers, the wide red footbridge"""
@@ -60,16 +98,15 @@ def pits(g, H):
         if w: Q['B'].append([g3(dep(b, 2.8), za + 6.8), g3(dep(a, 2.8), za + 6.8), g3(dep(a, 2.8), za + 10.0), g3(dep(b, 2.8), za + 10.0)])
         o = -1.6 if w else .4; Q['D'].append([g3(dep(b, o), za + top + .1), g3(dep(a, o), za + top + .1), g3(dep(a, 19), za + top + .5), g3(dep(b, 19), za + top + .5)]); Q['E'].append([g3(dep(b, o), za + top - .35), g3(dep(a, o), za + top - .35), g3(dep(a, o), za + top + .1), g3(dep(b, o), za + top + .1)]); Q['F'].append([g3(dep(a, o), za + top - .35), g3(dep(b, o), za + top - .35), g3(dep(b, 2.8), za + top - .35), g3(dep(a, 2.8), za + top - .35)])
         Q['G'].append([g3(dep(a, 18.6), za - .4), g3(dep(b, 18.6), za - .4), g3(dep(b, 18.6), za + top + .3), g3(dep(a, 18.6), za + top + .3)])
-        if i % 2 == 0: M.box(g, 'Building', 'PlainWhite', g3(a + (-back) * .05, za - .2), (.35, .35, 3.9))
         for zz in ([za + 3.62] if not w else [za + 3.62, za + 6.8]): e = .05 if zz < za + 4 else 1.4; M.box(g, 'Rail', 'SteelPost', [*((dep(a, e) + dep(b, e)) / 2), zz + .95], (np.linalg.norm(b - a), .05, .05), b - a)
     uvA, uvB = [(0, 1), (1 / 3, 1), (1 / 3, 0), (0, 0)], [(1 / 3 + .003, 1), (2 / 3 - .003, 1), (2 / 3 - .003, .03), (1 / 3 + .003, .03)]; put = lambda k, m, uv, nm='Building': g.quads(nm, m, Q[k], [uv] * len(Q[k])); q0 = [(0, 1), (1, 1), (1, 0), (0, 0)]
-    put('A', 'Facade', uvA); put('B', 'Facade', uvB); put('C', 'BarrierCap', q0); put('D', 'RoofIron', [(0, 6), (1.3, 6), (1.3, 0), (0, 0)], 'Roof'); put('E', 'PlainRed', q0); put('F', 'PlainWhite', q0); put('G', 'Facade', [(2 / 3 + .01, 1), (.99, 1), (.99, .02), (2 / 3 + .01, .02)])
+    garages(g, H, f, back); put('B', 'Facade', uvB); put('C', 'BarrierCap', q0); put('D', 'RoofIron', [(0, 6), (1.3, 6), (1.3, 0), (0, 0)], 'Roof'); put('E', 'PlainRed', q0); put('F', 'PlainWhite', q0); put('G', 'Facade', [(2 / 3 + .01, 1), (.99, 1), (.99, .02), (2 / 3 + .01, .02)])
     for p in (f[0], f[-1]): za = z_of(H, p); hh = 10.2 if p[0] < 168 else 6.8; q = dep(p, 18.8); a, b = (q, p) if p[0] < 168 else (p, q); g.quads('Building', 'PlainWhite', [wallquad(a, b, za - .4, za + hh + .2)], [[(0, 1), (4, 1), (4, 0), (0, 0)]])
     g.quads('Wall', 'PlainWhite', [[g3(b + (-back) * .1, H(np.array([b]))[0]), g3(a + (-back) * .1, H(np.array([a]))[0]), g3(a + (-back) * .1, H(np.array([a]))[0] + .25), g3(b + (-back) * .1, H(np.array([b]))[0] + .25)] for a, b in zip(f[:-1], f[1:])], np.zeros((n, 4, 2)))
     c = np.array([177.0, 941.0]); za = z_of(H, c); M.box(g, 'Building', 'PlainWhite', [*c, za], (5, 5.4, 21), back); [M.box(g, 'Building', 'PlainWhite', [*c, za + 17.6 + k * .7], (5.4 + k * 1.6, 5.8 + k * 1.6, .7), back) for k in range(4)]; M.box(g, 'Building', 'Glass', [*c, za + 20.4], (10.4, 11, 2.5), back); M.box(g, 'Roof', 'PlainWhite', [*c, za + 22.9], (11.8, 12.4, .6), back); M.box(g, 'Mast', 'SteelPost', [*c, za + 23.5], (.2, .2, 6), back)        # race control: a slim tower with a wide glazed cab
-    c = np.array([350.0, 913.5]); za = z_of(H, c); M.box(g, 'Building', 'PlainWhite', [*c, za - .5], (13, 12, 10.8), back); [panel(g, k, c - np.array(d) * o, r, 11, 2.6, za + hh, back=False, mat='Boards') for k, d, o, r, hh in (('MOUNT PANORAMA', back, 6.6, (-.987, .16), 6.6), ('MOUNT PANORAMA', (-.987, .16), 6.1, (-.16, -.987), 6.6))]
+    c = np.array([350.0, 913.5]); za = z_of(H, c); M.box(g, 'Building', 'PlainWhite', [*c, za - .5], (13, 12, 10.8), back); [panel(g, k, c - np.array(d) * o, r, 11, 2.75, za + hh, back=False) for k, d, o, r, hh in (('MOUNT PANORAMA', back, 6.6, (-.987, .16), 6.6), ('MOUNT PANORAMA', (-.987, .16), 6.1, (-.16, -.987), 6.6))]
     for x in (107, 240, 306): q = f[np.abs(f[:, 0] - x).argmin()] + back * 21; M.box(g, 'Building', 'PlainWhite', [*q, z_of(H, q) - .4], (5, 7, 10.5 if x < 168 else 8), back)
-    for i, x in enumerate((60, 84, 108, 132, 156)): q = f[np.abs(f[:, 0] - x).argmin()]; panel(g, 'AJBNQ'[i], q - back * 1.66, (-.987, .16), 9, 1.3, z_of(H, q) + 10.3)
+    for i, x in enumerate((60, 84, 108, 132, 156)): q = f[np.abs(f[:, 0] - x).argmin()]; panel(g, 'AJBNQ'[i], q - back * 1.66, (-.987, .16), 7.2, 1.8, z_of(H, q) + 10.3)
 
 
 def overhead(g, H):
@@ -79,24 +116,22 @@ def overhead(g, H):
         zr = z_of(H, P[i]); clear = 5.6; mid = P[i] + r * (lo + hi) / 2; L = hi - lo; mat = {'orange': 'PlainRed', 'whiteplain': 'PlainWhite', 'red': 'PlainRed'}.get(col, 'PlainDark')
         if kind in ('foot', 'pit', 'arch'):
             w = {'foot': 2.6, 'pit': 7.0, 'arch': 3.2}[kind]; M.box(g, 'Bridge', mat, [*mid, zr + clear], (L, w, .45), r); h = {'foot': 1.7, 'pit': 3.2, 'arch': 1.6}[kind]
-            for e in (-1, 1): c = mid + t * e * w / 2; M.box(g, 'Bridge', mat, [*c, zr + clear + .4], (L, .12, h), r); [panel(g, sp if sp in BD else 'BATHURST', P[i] + r * o + t * e * (w / 2 + .1), r * -e, 9, min(h + .2, 2.2), zr + clear + .2, back=False) for o in ((0,) if kind != 'pit' else (-2.5, 7))]
+            for e in (-1, 1): c = mid + t * e * w / 2; M.box(g, 'Bridge', mat, [*c, zr + clear + .4], (L, .12, h), r); [panel(g, sp if sp in BD else 'BATHURST', P[i] + r * o + t * e * (w / 2 + .1), r * -e, 4 * min(h + .2, 2.2), min(h + .2, 2.2), zr + clear + .2, back=False) for o in ((0,) if kind != 'pit' else (-2.5, 7))]
             if kind == 'pit': M.box(g, 'Roof', 'PlainWhite', [*mid, zr + clear + 3.6], (L + 1, w + 1.2, .3), r)
             for o in (lo + .6, hi - .6): q = P[i] + r * o; [M.box(g, 'Bridge', 'PlainWhite' if kind == 'pit' else 'SteelPost', [*(q + t * e * (w / 2 - .3)), z_of(H, q) - .5], (.4, .4, zr + clear - z_of(H, q) + .6), r) for e in (-1, 1)]
         else:
-            for o in (lo, hi): q = P[i] + r * o; M.box(g, 'Bridge', 'SteelPost', [*q, z_of(H, q) - .5], (.45, .45, zr + clear + 1.6 - z_of(H, q) + .5), r)
-            for dz in (0, 1.5): M.box(g, 'Bridge', 'SteelPost', [*mid, zr + clear + dz], (L, .22, .16), r)
-            M.box(g, 'Bridge', mat, [*mid, zr + clear + .12], (L - .6, .2, 1.4), r)
-            for e in (-1, 1): panel(g, sp if sp in BD else 'MOUNTAIN', P[i] + t * e * .14, r * -e, min(L - 1, 8), 1.4, zr + clear + .12, back=False)
+            for o in (lo, hi): q = P[i] + r * o; truss(g, 'Bridge', 'FrameAlu', [*q, z_of(H, q) - .3], [*q, zr + clear + 1.7], .62, .62, .08, 1.0); M.box(g, 'Bridge', 'BarrierCap', [*q, z_of(H, q) - .6], (1.3, 1.3, .8), r)
+            truss(g, 'Bridge', 'FrameAlu', [*(P[i] + r * lo), zr + clear + .85], [*(P[i] + r * hi), zr + clear + .85], .7, 1.5, .09, 1.5)
+            for e in (-1, 1): M.box(g, 'Bridge', mat, [*(P[i] + t * e * .42), zr + clear + .05], (7.0, .05, 1.76), r); panel(g, sp if sp in BD else 'MOUNTAIN', P[i] + t * e * .46, r * -e, 6.8, 1.7, zr + clear + .08, back=False)
 
 
 def trackside(g, H, W):
     for sg, s, off, w, h, base, col, sp in S.HOARDINGS:
-        c = strip(s, sg * off)[0]; i = TREE.query(c)[1]; t = T[i]; z = z_of(H, c); n = P[(i - 28) % N] - c; n /= np.linalg.norm(n); right = np.array([-n[1], n[0]]); panel(g, sp, c, right, w, h, z + base)       # turned to meet the cars
-        for o in (-.35, .35): q = c + right * w * o - n * .2; M.box(g, 'Posts', 'SteelPost', [*q, z_of(H, q) - .5], (.16, .16, base + h + .3), n)
-    for sg, s, word in S.SIGNS: c = strip(s, sg * 9.5)[0]; i = TREE.query(c)[1]; z = z_of(H, c); n = P[(i - 25) % N] - c; n /= np.linalg.norm(n); right = np.array([-n[1], n[0]]); panel(g, word, c, right, 6, 1.4, z + 1.7); [M.box(g, 'Posts', 'SteelPost', [*(c + right * o - n * .1), z - .4], (.09, .09, 3.4), n) for o in (-2, 2)]
+        c = strip(s, sg * off)[0]; i = TREE.query(c)[1]; t = T[i]; z = z_of(H, c); n = P[(i - 28) % N] - c; n /= np.linalg.norm(n); n0 = n; hoarding(g, H, sp, c, n, h, base)                                 # turned to meet the cars
+    for sg, s, word in S.SIGNS: c = strip(s, sg * 9.5)[0]; i = TREE.query(c)[1]; z = z_of(H, c); n = P[(i - 25) % N] - c; n /= np.linalg.norm(n); right = np.array([-n[1], n[0]]); panel(g, word, c, right, 5.6, 1.4, z + 1.7); [M.box(g, 'Posts', 'SteelPost', [*(c + right * o - n * .1), z - .4], (.09, .09, 3.4), n) for o in (-2, 2)]
     for sg, s, marks in S.BOARDS:                                                # distance boards stand just behind the wall
         i0 = s2(s)
-        for m in marks: i = (i0 - m) % N; Wl = W[sg][0]; c = Wl[np.argmin(np.linalg.norm(Wl - P[i] - R[i] * sg * 6, axis=1))] + R[i] * sg * .7; z = z_of(H, c); n = -T[i]; right = np.array([-n[1], n[0]]); panel(g, f'#{m}', c, right, 1.0, 1.0, z + 1.15); M.box(g, 'Posts', 'SteelPost', [*(c - n * .1), z - .3], (.07, .07, 1.6), n)
+        for m in marks: i = (i0 - m) % N; Wl = W[sg][0]; c = Wl[np.argmin(np.linalg.norm(Wl - P[i] - R[i] * sg * 6, axis=1))] + R[i] * sg * .7; z = z_of(H, c); n = -T[i]; right = np.array([-n[1], n[0]]); panel(g, f'#{m}', c, right, 1.1, 1.1, z + 1.15); M.box(g, 'Posts', 'SteelPost', [*(c - n * .1), z - .3], (.07, .07, 1.6), n)
     for s, off in S.LIGHTS: c = strip(s, off)[0]; i = TREE.query(c)[1]; z = z_of(H, c); M.box(g, 'Posts', 'SteelPost', [*c, z - .4], (.16, .16, 9.4), R[i]); a = c - R[i] * 2.2; M.box(g, 'Posts', 'SteelPost', [*a, z + 8.9], (4.4, .09, .09), R[i]); M.box(g, 'Lamps', 'LampGlow', [*(c - R[i] * 4.4), z + 8.82], (.8, .3, .12), R[i])
 
 
@@ -114,6 +149,8 @@ def stand(g, H, poly, rows=9):
     r = shapely.minimum_rotated_rectangle(poly); q = np.array(shapely.geometry.polygon.orient(r, 1.0).exterior.coords)[:4, :2]; i = TREE.query(q.mean(0))[1]; look = P[i] - q.mean(0); e = [(q[k], q[(k + 1) % 4]) for k in range(4)]; k = max(range(4), key=lambda k: np.dot((e[k][0] + e[k][1]) / 2 - q.mean(0), look) + (0 if np.linalg.norm(e[k][1] - e[k][0]) > 6 else -1e3)); a, b = e[k]; back = e[(k + 1) % 4][1] - e[(k + 1) % 4][0]; D = np.linalg.norm(back); back /= D; z = z_of(H, (a + b) / 2) + .6; L = np.linalg.norm(b - a); rows = max(int(D / .85), 3); Q, UV, Q2 = [], [], []
     for n in range(rows): p, s, zz = a + back * n * D / rows, b + back * n * D / rows, z + n * .42; p2, s2_ = p + back * D / rows, s + back * D / rows; Q.append([[*p, zz], [*s, zz], [*s, zz + .42], [*p, zz + .42]]); Q2.append([[*p, zz + .42], [*s, zz + .42], [*s2_, zz + .42], [*p2, zz + .42]]); UV.append([(0, .125), (L / 8, .125), (L / 8, 0), (0, 0)])
     g.quads('Stand', 'SeatStand', Q + Q2, UV + UV); top = z + rows * .42; c = a + back * D, b + back * D; g.quads('Stand', 'PlainDark', [wallquad(c[1], c[0], z - 1.2, top + 1.0), wallquad(a, b, z - 1.4, z)], np.zeros((2, 4, 2)))
+    for p0, p1, z0, z1 in ((a, b, z, z), (a, c[0], z + .4, top), (b, c[1], z + .4, top), (c[0], c[1], top, top)):
+        L_ = np.linalg.norm(p1 - p0); m = max(int(L_ / 2.2), 1); [bar3(g, 'Rail', 'SteelPost', [*p0, z0 + q], [*p1, z1 + q], .045) for q in (.55, 1.05)]; [bar3(g, 'Rail', 'SteelPost', [*(p0 + (p1 - p0) * k / m), z0 + (z1 - z0) * k / m], [*(p0 + (p1 - p0) * k / m), z0 + (z1 - z0) * k / m + 1.05], .045) for k in range(m + 1)]
     for u, v in ((a, c[0]), (c[1], b)): g.add('Stand', 'PlainDark', [[*u, z - 1.2], [*v, z - 1.2], [*v, top if u is a else z], [*u, z if u is a else top]], [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]], np.zeros((4, 2)))
 
 
@@ -159,7 +196,7 @@ def mapped(g, H, k):
         elif a > 420 or t.get('building') in ('roof', 'service', 'industrial', 'shed', 'warehouse') or (c[1] > 560 and c[0] < 420 and c[0] > -30):
             hh = 5.6 if a > 420 else 3.6; z = extrude(g, H, poly, hh, ['RoofIron', 'PlainWhite', 'RoofIronDark', 'RoofIronGreen'][int(r * 4)], 3, 3.2); (gable(g, poly, z, 'RoofIron' if r < .6 else 'RoofIronDark', .2, .5, False) if rect > .8 else cap(g, poly.buffer(.4, join_style='mitre'), z, 'RoofIron')); kind = 'big shed'
         else:
-            w = int(r * 3); hh = 3.0 * (2 if lv == '2' or rng.random() < .12 else 1); z = extrude(g, H, poly, hh, 'HouseWalls', 3.4, 3.0, w / 3 + .004, (w + 1) / 3 - .004); mat = ['RoofTiles', 'RoofIronDark', 'RoofTiles', 'RoofIron', 'RoofIronGreen'][int(rng.random() * 5)]
+            w = int(r * 3); hh = 3.0 * (2 if lv == '2' or rng.random() < .12 else 1); z = extrude(g, H, poly, hh, 'HouseWallsLit' if rng.random() < .45 else 'HouseWalls', 3.4, 3.0, w / 3 + .004, (w + 1) / 3 - .004); mat = ['RoofTiles', 'RoofIronDark', 'RoofTiles', 'RoofIron', 'RoofIronGreen'][int(rng.random() * 5)]
             if rect > .72: gable(g, poly, z, mat, .46, .55, rng.random() < .75)
             else:                                                             # an L or T: a hip over each wing
                 br = shapely.minimum_rotated_rectangle(poly); q4 = np.array(br.exterior.coords)[:4]; m = (q4[0] + q4[2]) / 2; ax = q4[1] - q4[0]; ax /= np.linalg.norm(ax); cut = shapely.LineString([m - ax * 60, m + ax * 60]); done = 0
@@ -174,7 +211,7 @@ def mapped(g, H, k):
     for i, c in enumerate(scr):
         c = np.array(c); 
         if lap(c)[2][0] < 9: continue
-        i_ = TREE.query(c)[1]; f = P[i_] - c; f /= np.linalg.norm(f); right = np.array([-f[1], f[0]]); z = z_of(H, c); M.box(g, 'Screen', 'PlainDark', [*c, z + 2.4], (.5, 8.4, 4.9), f); panel(g, 'NOJAQKXG'[i % 8], c + f * .27, right, 8, 4.5, z + 2.6, back=False); [M.box(g, 'Posts', 'SteelPost', [*(c + right * o), z - .4], (.3, .3, 3), f) for o in (-3, 3)]
+        i_ = TREE.query(c)[1]; f = P[i_] - c; f /= np.linalg.norm(f); right = np.array([-f[1], f[0]]); z = z_of(H, c); M.box(g, 'Screen', 'PlainDark', [*c, z + 2.4], (.5, 9.2, 4.9), f); panel(g, 'big ' + 'OJSAKBLG'[i % 8], c + f * .27, right, 8.8, 4.4, z + 2.65, mat='Screens', back=False); [M.box(g, 'Posts', 'SteelPost', [*(c + right * o), z - .4], (.3, .3, 3), f) for o in (-3, 3)]
     c = strip(5992, 21.0)[0]; i = TREE.query(c)[1]; f = P[i] - c; f /= np.linalg.norm(f); right = np.array([-f[1], f[0]]); z = z_of(H, c)            # Sada's Bakery: a stall behind the fence on Pit Straight
     M.box(g, 'Building', 'PlainWhite', [*c, z - .3], (4, 8, 3.3), f); M.box(g, 'Building', 'PlainDark', [*(c + f * 1.98), z + 1.1], (.1, 5.6, 1.2), f); M.box(g, 'Roof', 'RoofTiles', [*(c + f * .9), z + 2.95], (6.4, 8.8, .16), f, (2, 3)); panel(g, 'J', c + f * 2.1, right, 7.6, 1.9, z + 3.1)
     json.dump(huts, open(f'{ROOT}/export/v2/huts.json', 'w')); h = np.array(huts); print('huts: moved back %.1f m at most (%d of %d), marshals at least %.1f m behind the wall' % (h[:, 2].max(), (h[:, 2] > 0).sum(), len(h), h[:, 3].min()), 'worst ground step', h[:, 4].max(), [q for q in huts if q[3] < 1.1]); return n

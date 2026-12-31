@@ -123,7 +123,10 @@ def main():
         m2, n2 = mesh(k + '_L2', [('Leaf_Far', np.array(V), np.array(N_), np.array(U), np.array(F))]); mid[k] = (m0, m1, m2); far_lo[k] = (n0, n1, n2)
     print('triangles', far_lo)
     # where they stand
-    d, kk = M.load(); H = kk['H']; reg = kk['reg']; sc = json.load(open(f'{ROOT}/export/scene.json'))['trees']; X = np.c_[sc['x'], sc['y']]; size = np.array(sc['size']); block = shapely.unary_union([reg[q] for q in ('road', 'pit', 'apron', 'kerb', 'paved', 'gravel', 'svc')]).buffer(1.5); shapely.prepare(block)
+    d, kk = M.load(); H = kk['H']; reg = kk['reg']; sc = json.load(open(f'{ROOT}/export/scene.json'))['trees']; X = np.c_[sc['x'], sc['y']]; size = np.array(sc['size']); view = []
+    for sg_, s_, o_, w_, *_ in S.HOARDINGS:                        # nothing grows between a billboard and the drivers it is for
+        for back_ in (28, 60, 100): i_ = G.s2(s_ - back_); b_ = G.P[G.s2(s_)] + G.R[G.s2(s_)] * sg_ * (G.HW[G.s2(s_)] + abs(o_)); t_ = G.T[G.s2(s_)]; view.append(shapely.Polygon([b_ - t_ * w_ * .6 - G.R[G.s2(s_)] * w_ * .45, b_ + t_ * w_ * .6 + G.R[G.s2(s_)] * w_ * .45, G.P[i_]]).convex_hull.buffer(3.2))
+    block = shapely.unary_union([reg[q] for q in ('road', 'pit', 'apron', 'kerb', 'paved', 'gravel', 'svc')]).buffer(1.5).union(shapely.unary_union(view)); shapely.prepare(block)
     x0, y0, x1, y1 = G.BOUNDS; r = np.random.default_rng(5); from scipy.spatial import cKDTree
     houses = [shapely.Polygon([c1xy(p) for p in e['geometry']]).buffer(1.8) for e in G.osm() if 'building' in e.get('tags', {}) and len(e.get('geometry') or []) > 3]; hs = shapely.unary_union([h for h in houses if h.is_valid] + [shapely.Polygon([(20, 985), (372, 930), (372, 895), (20, 950)])]); shapely.prepare(hs); walls = [cKDTree(d[k][:, :2]) for k in ('wallR', 'wallL')]
     hutt = cKDTree(np.array(json.load(open(f'{ROOT}/export/v2/huts.json')))[:, :2])

@@ -5,3 +5,5 @@ sources/elev_layer2.json
 lines/dump*/
 lines/seed_*
 __pycache__/
+art/models/
+art/fonts/

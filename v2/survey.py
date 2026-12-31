@@ -136,9 +136,9 @@ FENCES = [(1, 5441, 6190, 'mesh'), (-1, 5800, 6150, 'mesh'), (1, 0, 60, 'mesh'),
 # Overhead: s, kind, banner colour, sponsor
 BRIDGES = [(735, 'foot', 'ink', 'K'), (1974, 'gantry', 'whiteplain', 'L'), (2899, 'gantry', 'orange', 'B'), (3197, 'gantry', 'black', 'S'), (3950, 'foot', 'whiteplain', 'N'), (4463, 'gantry', 'ink', 'MOUNTAIN'), (5424, 'arch', 'ink', 'Y'), (5829, 'pit', 'red', 'A')]
 # Hoardings behind the walls: side, s, offset, length, height, base, colour, sponsor
-HOARDINGS = [(1, 1640, 9.5, 5, 2.4, 1.2, 'tyreblue', 'I'), (1, 1648, 9.5, 5, 2.4, 1.2, 'tyreblue', 'I'), (1, 1657, 9.8, 5.5, 2.4, 1.2, 'tyreblue', 'I'), (-1, 1957, -12, 6, 3, 2, 'ink', 'K'), (-1, 1971, -12, 6, 3, 2, 'ink', 'K'),
-    (1, 2640, 33, 16, 4.6, 4.6, 'purple', 'J'), (1, 2672, 36, 9, 3, 3, 'red', 'A'), (1, 3166, 12, 7, 3.2, 1.6, 'black', 'S'), (1, 3205, 8.5, 7, 3.2, 1.6, 'black', 'S'), (-1, 3340, -9, 5, 3, 2, 'royal', 'O'), (1, 3590, 7, 6, 3, 1.4, 'whiteplain', 'T'),
-    (1, 5088, 14.5, 26, 4.5, .4, 'green', 'X'), (1, 5700, 26, 10, 3.5, 2, 'black', 'M')]
+HOARDINGS = [(1, 1640, 9.5, 4.8, 2.4, 1.2, 'tyreblue', 'I'), (1, 1648, 9.5, 4.8, 2.4, 1.2, 'tyreblue', 'B'), (1, 1657, 9.8, 4.8, 2.4, 1.2, 'tyreblue', 'I'), (-1, 1957, -12, 6, 3, 2, 'ink', 'K'), (-1, 1971, -12, 6, 3, 2, 'ink', 'L'),
+    (1, 2640, 33, 10.8, 5.4, 4.4, 'purple', 'J'), (1, 2672, 36, 7, 3.5, 3, 'red', 'A'), (1, 3166, 12, 6.4, 3.2, 1.6, 'black', 'S'), (1, 3205, 8.5, 6.4, 3.2, 1.6, 'black', 'P'), (-1, 3340, -9, 5.6, 2.8, 2, 'royal', 'O'), (1, 3590, 7, 6, 3, 1.4, 'whiteplain', 'T'),
+    (1, 5056, 14.5, 8.8, 4.4, .6, 'green', 'X'), (1, 5078, 14.5, 8.8, 4.4, .6, 'green', 'V'), (1, 5100, 14.5, 8.8, 4.4, .6, 'green', 'C'), (1, 5700, 26, 7.4, 3.7, 2, 'black', 'M')]        # sizes as in the onboard, all 2:1
 SIGNS = [(-1, 3036, 'THE ESSES'), (-1, 2415, 'SULMAN PARK'), (-1, 2535, 'McPHILLAMY PARK'), (-1, 1150, 'GRIFFINS BEND'), (1, 1690, 'THE CUTTING'), (-1, 3170, 'THE DIPPER'), (1, 3560, "FORREST'S ELBOW"), (-1, 2930, 'SKYLINE')]
 BOARDS = [(-1, 1113, (150, 100, 50)), (1, 5128, (200, 150, 100, 50)), (-1, 5690, (150, 100, 50)), (1, 6180, (150, 100, 50))]
 # Street lights on Pit Straight: right side, s and offset of the pole's foot (arm reaches 4 m over the road)

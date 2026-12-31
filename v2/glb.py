@@ -28,13 +28,18 @@ class Glb:
             self.j['textures'].append({'sampler': 0, 'source': len(self.j['images']) - 1}); self.tex[f] = len(self.j['textures']) - 1
         return self.tex[f]
 
-    def material(self, name, tex=None, color=(1, 1, 1), rough=.9, metal=0.0, alpha=None, double=False, extras=None, detail=None, emissive=None):
+    def material(self, name, tex=None, color=(1, 1, 1), rough=.9, metal=0.0, alpha=None, double=False, extras=None, detail=None, emissive=None, nor=None, norscale=1.0, glow=None, blend=None):
         m = {'name': name, 'pbrMetallicRoughness': {'baseColorFactor': [*color, 1.0][:4], 'roughnessFactor': rough, 'metallicFactor': metal}}
         if tex: m['pbrMetallicRoughness']['baseColorTexture'] = {'index': self.texture(tex)}
         if alpha: m['alphaMode'] = 'MASK'; m['alphaCutoff'] = alpha
         if double: m['doubleSided'] = True
         if detail: m['emissiveTexture'] = {'index': self.texture(detail)}; m['emissiveFactor'] = [0, 0, 0]
         if emissive: m['emissiveFactor'] = list(emissive)
+        if nor: m['normalTexture'] = {'index': self.texture(nor)} | ({'scale': norscale} if norscale != 1 else {})
+        if glow: m['emissiveTexture'] = {'index': self.texture(glow[0])} if glow[0] else m.get('emissiveTexture'); m['emissiveFactor'] = list(glow[3]) if len(glow) > 3 else [1, 1, 1]; extras = (extras or {}) | {'nightEmissive': {'day': glow[1], 'night': glow[2]}}
+        if glow and not glow[0]: m.pop('emissiveTexture', None)
+        if glow: m['extensions'] = {'KHR_materials_emissive_strength': {'emissiveStrength': glow[1]}}; self.j.setdefault('extensionsUsed', []); 'KHR_materials_emissive_strength' in self.j['extensionsUsed'] or self.j['extensionsUsed'].append('KHR_materials_emissive_strength')      # by day
+        if blend: m['alphaMode'] = 'BLEND'; m['pbrMetallicRoughness']['baseColorFactor'][3] = blend
         if extras: m['extras'] = extras
         self.j['materials'].append(m); self.mat[name] = len(self.j['materials']) - 1
 
